@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<main class="container py-5" style="max-width: 520px">
+  <h1 class="mb-4">JWT Spring Boot Demo</h1>
+  <form id="loginForm">
+    <div class="mb-3">
+      <label class="form-label" for="email">Email</label>
+      <input class="form-control" type="email" id="email" name="email" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label" for="password">Password</label>
+      <input class="form-control" type="password" id="password" name="password" required>
+    </div>
+    <button id="Login" class="btn btn-primary" type="submit">Login</button>
+    <p id="feedback" class="text-danger mt-3" role="alert"></p>
+  </form>
+</main>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>
