@@ -8,6 +8,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -49,19 +50,32 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 				String sessionId = claims.getStringClaim("sid");
 				boolean active = tokenRepository.findByJtiAndTokenTypeAndRevokedAtIsNullAndExpiresAtAfter(
 						jti, AuthToken.Type.ACCESS, Instant.now()).isPresent();
-				if (active) {
-					UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-					if (jwtService.isTokenValid(jwt, userDetails)) {
-						var authentication = new UsernamePasswordAuthenticationToken(
-								userDetails, null, userDetails.getAuthorities());
-						authentication.setDetails(sessionId);
-						SecurityContextHolder.getContext().setAuthentication(authentication);
-					}
+				if (!active) {
+					writeUnauthorized(response);
+					return;
 				}
-			} catch (ParseException | JOSEException | IllegalArgumentException ex) {
+				UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+				if (!jwtService.isTokenValid(jwt, userDetails)) {
+					writeUnauthorized(response);
+					return;
+				}
+				var authentication = new UsernamePasswordAuthenticationToken(
+						userDetails, null, userDetails.getAuthorities());
+				authentication.setDetails(sessionId);
+				SecurityContextHolder.getContext().setAuthentication(authentication);
+			} catch (ParseException | JOSEException | IllegalArgumentException | AuthenticationException ex) {
 				SecurityContextHolder.clearContext();
+				writeUnauthorized(response);
+				return;
 			}
 		}
 		filterChain.doFilter(request, response);
+	}
+
+	private void writeUnauthorized(HttpServletResponse response) throws IOException {
+		response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+		response.setContentType("application/json");
+		response.setCharacterEncoding("UTF-8");
+		response.getWriter().write("{\"status\":401,\"error\":\"Unauthorized\",\"message\":\"JWT is invalid, expired, or revoked\"}");
 	}
 }
